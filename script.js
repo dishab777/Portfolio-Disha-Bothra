@@ -1,5 +1,7 @@
 'use strict';
 
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 window.addEventListener('load', () => {
   const preloader = document.getElementById('preloader');
   if (!preloader) return;
@@ -95,6 +97,7 @@ if (navToggle && navLinks) {
   navToggle.addEventListener('click', () => {
     navToggle.classList.toggle('active');
     navLinks.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', navLinks.classList.contains('open') ? 'true' : 'false');
     document.body.style.overflow = navLinks.classList.contains('open') ? 'hidden' : '';
   });
 
@@ -103,6 +106,7 @@ if (navToggle && navLinks) {
     link.addEventListener('click', () => {
       navToggle.classList.remove('active');
       navLinks.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
     });
   });
@@ -112,6 +116,7 @@ if (navToggle && navLinks) {
     if (!nav.contains(e.target) && navLinks.classList.contains('open')) {
       navToggle.classList.remove('active');
       navLinks.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
     }
   });
@@ -142,9 +147,11 @@ const THEME_KEY = 'disha-portfolio-theme';
 function applyTheme(theme) {
   if (theme === 'light') {
     document.body.classList.add('light-mode');
+    document.documentElement.setAttribute('data-theme', 'light');
     if (themeBtn) themeBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
   } else {
     document.body.classList.remove('light-mode');
+    document.documentElement.setAttribute('data-theme', 'dark');
     if (themeBtn) themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
   }
 }
@@ -519,6 +526,29 @@ if (terminalBody) {
   observer.observe(terminalBody);
 }
 
+const footerYear = document.querySelector('.footer-year');
+if (footerYear) {
+  footerYear.textContent = new Date().getFullYear();
+}
+
+const backToTop = document.querySelector('.back-to-top');
+if (backToTop) {
+  const updateBackToTop = () => {
+    backToTop.classList.toggle('visible', window.scrollY > 700);
+  };
+  window.addEventListener('scroll', updateBackToTop, { passive: true });
+  backToTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+  updateBackToTop();
+}
+
+if (reduceMotion) {
+  document.querySelectorAll('.cursor-dot, .cursor-outline, #particle-canvas').forEach(el => {
+    el.style.display = 'none';
+  });
+}
+
 // Add subtle entrance animation delay to grid items
 document.querySelectorAll('.cert-grid .cert-card, .project-grid .project-card').forEach((card, i) => {
   card.style.transitionDelay = `${(i % 3) * 0.08}s`;
@@ -542,64 +572,8 @@ document.addEventListener('keydown', e => {
     if (navLinks && navLinks.classList.contains('open')) {
       navToggle.classList.remove('active');
       navLinks.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
     }
   }
 });
-
-const backToTop = document.createElement('button');
-backToTop.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
-backToTop.setAttribute('aria-label', 'Back to top');
-backToTop.style.cssText = `
-  position: fixed;
-  bottom: 32px;
-  right: 32px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid rgba(74,158,255,0.3);
-  background: rgba(8,10,14,0.85);
-  color: #4a9eff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  cursor: none;
-  z-index: 500;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.3s, transform 0.3s, border-color 0.2s, background 0.2s;
-  backdrop-filter: blur(10px);
-`;
-document.body.appendChild(backToTop);
-
-window.addEventListener('scroll', () => {
-  if (window.scrollY > 500) {
-    backToTop.style.opacity = '1';
-    backToTop.style.transform = 'translateY(0)';
-  } else {
-    backToTop.style.opacity = '0';
-    backToTop.style.transform = 'translateY(20px)';
-  }
-});
-
-backToTop.addEventListener('click', () => {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-});
-
-backToTop.addEventListener('mouseenter', () => {
-  backToTop.style.borderColor = 'rgba(74,158,255,0.7)';
-  backToTop.style.background  = 'rgba(74,158,255,0.15)';
-  cursorOutline && cursorOutline.classList.add('cursor-hover');
-});
-
-backToTop.addEventListener('mouseleave', () => {
-  backToTop.style.borderColor = '';
-  backToTop.style.background  = '';
-  cursorOutline && cursorOutline.classList.remove('cursor-hover');
-});
-
-const yearEl = document.querySelector('.footer-year');
-if (yearEl) {
-  yearEl.textContent = new Date().getFullYear();
-}
